@@ -1,18 +1,63 @@
-import express from "express";
-import dotenv from 'dotenv';
+import express from 'express';
 import cors from 'cors';
+import dotenv from 'dotenv';
+import connectDB from './config/db.js';
+import authRoutes from './routes/authRoutes.js';
 
 dotenv.config();
-const PORT =process.env.PORT;
+connectDB();
 
 const app = express();
-app.use(cors());
+const PORT = process.env.PORT || 5000;
 
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim());
 
-app.get('/',(req,res)=>{
-   res.send("home");
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
+    credentials: true,
+  })
+);
+
+app.use(express.json());
+
+// Health check route (useful for Render/Railway uptime checks)
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    success: true,
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+  });
 });
 
-app.listen(PORT, ()=>{
-   console.log(`server is listen on ${PORT}`);
+// API Routes
+app.use('/api/auth', authRoutes);
+
+// 404 Handler
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `Route not found: ${req.originalUrl}`,
+  });
+});
+
+// Centralized Error Handler
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  const statusCode = err.statusCode || (err.name === 'ValidationError' ? 400 : 500);
+  res.status(statusCode).json({
+    success: false,
+    message: err.message || 'Internal Server Error',
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
 });
