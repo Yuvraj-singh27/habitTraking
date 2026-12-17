@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
+import habitRoutes from './routes/habitRoutes.js';
 
 dotenv.config();
 connectDB();
@@ -39,6 +40,8 @@ app.get('/api/health', (req, res) => {
 
 // API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/habits', habitRoutes);
 
 // 404 Handler
 app.use((req, res) => {
